@@ -45,9 +45,7 @@
       </header>
 
       <section :class="['workspace', { 'workspace-empty-state': !detectedType }]">
-        
         <template v-if="detectedType">
-
           <div class="toolbar">
             <div class="date-picker-group">
               <div class="input-field">
@@ -58,23 +56,7 @@
                 <label>End Date</label>
                 <input type="date" v-model="dateRange.end" />
               </div>
-              
-              <button 
-                class="btn-green" 
-                style="background-color: #145214; border-color: #0e3a0e;" 
-                @click="handleLoadDashboardData"
-              >
-                GO
-              </button>
-
-              <button 
-                v-if="invoiceRecords && invoiceRecords.length > 0"
-                class="btn-cloud-publish" 
-                @click="handlePublishToCloudPortal(locations)"
-                :disabled="isSyncing"
-              >
-                {{ isSyncing ? '☁ Publishing...' : '☁ PUBLISH TO PORTAL' }}
-              </button>
+              <button class="btn-green" @click="handleLoadDashboardData">GO </button>
               
               <div class="right-aligned-metrics">
                 <DashboardMetrics 
@@ -123,8 +105,7 @@
   import { watch } from 'vue'
   import { useMigration } from './composables/useMigration'
   import { useAnalysis } from './composables/useAnalysis'
-  import { useCharts } from './composables/useCharts' // 🔗 New Composable Link
-  import { useCloudOperations } from './composables/useCloudOperations'
+  import { useCharts } from './composables/useCharts'
   import { Chart as ChartJS, Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, PointElement, LineElement } from 'chart.js'
   
   import DashboardLineGraph from './components/DashboardLineGraph.vue'
@@ -136,43 +117,24 @@
   
   ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, PointElement, LineElement)
 
-  // 1. Database Migration Engine (Provides detectedType & locations)
   const { 
     selectedPath, isMigrating, fileInfo, detectedType, mainTableInfo, 
     locations, handleMdbBrowse, handleMdbSync, resetSelection 
   } = useMigration()
 
-  // 2. Local Operational Data Processing Hook (ONLY local data properties remain here)
   const {
     dateRange, totalAmount, invoiceRecords, blockRecords, activeViewType,
     getTableName, getIpc, handleExecuteInvoices, handleExecuteBlocks, clearAnalysisData
   } = useAnalysis(detectedType)
 
-  // 3. Decoupled Cloud Management Hook (We import and extract the cloud items here!)
-  const {
-    isSyncing, handlePublishToCloud, handlePublishToCloudPortal, clearCloudRecords
-  } = useCloudOperations(detectedType, dateRange, getTableName, getIpc)
+  const { lineChartData, barChartData, chartOptions } = useCharts(invoiceRecords, blockRecords)
 
-// 4. Graph Visual Composable Mapping Engine
-const { lineChartData, barChartData, chartOptions } = useCharts(invoiceRecords, blockRecords)
-
-  // Sets the default date input values to cover the entire current month
-  const setDefaultCurrentMonth = () => {
-    const now = new Date()
-    const year = now.getFullYear()
-    const month = String(now.getMonth() + 1).padStart(2, '0')
-    dateRange.start = `${year}-${month}-01`
-    const lastDay = new Date(year, now.getMonth() + 1, 0).getDate()
-    dateRange.end = `${year}-${month}-${lastDay}`
-  }
-  setDefaultCurrentMonth()
-
+  
   // Core visual data fetch routine
   const handleLoadDashboardData = async () => {
     if (!detectedType.value) return
     try { await handleExecuteInvoices() } catch (e) { console.error(e) }
     try { await handleExecuteBlocks() } catch (e) { console.error(e) }
-    try { await handlePublishToCloud() } catch (e) { console.error(e) }
   }
 
   // Auto-fetch dashboard data instantly following a sync sequence

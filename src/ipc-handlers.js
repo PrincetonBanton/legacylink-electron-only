@@ -75,19 +75,6 @@ export function setupIpcHandlers(ipcMain, dialog) {
     return queryDb(sql, (rows) => rows);
   });
 
-  // --- ☁️ FIXED CLOUD SNAPSHOT DATAPACK CHANNEL ---
-  ipcMain.handle('check-raw-cloud-data', (event, { table, startDate, endDate }) => {
-    const dateColumn = table === 'DRDetails' ? 'DRDate' : 'MISDate';
-    
-    // Formatted query matching SQLite quotes syntax and date string boundaries
-    const sql = `SELECT * FROM "${table}" 
-                 WHERE ${dateColumn} BETWEEN '${startDate}' AND '${endDate}'
-                 ORDER BY ${dateColumn} ASC`;
-
-    // 🛠️ FIX: Routes directly through your working connection wrapper utility
-    return queryDb(sql, (rows) => rows);
-  });
-
   // --- CENTRALIZED DATABASE ENGINE WRAPPER ---
   const queryDb = (sql, cb) => new Promise((res) => {
     const db = new sqlite3.Database('./migrated_data.sqlite');
